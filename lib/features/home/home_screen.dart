@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../core/flags.dart';
 import '../progress/progress.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -72,13 +73,13 @@ class HomeScreen extends ConsumerWidget {
             data: (list) => [
               for (final s in list) ...[
                 ActionTile(
-                  icon: s.topic == 'כיכרות' ? Icons.roundabout_right : Icons.traffic,
-                  iconColor: s.free ? AppColors.ok : AppColors.mute,
+                  icon: _topicIcon(s.topic),
+                  iconColor: s.free || kUnlockAll ? AppColors.ok : AppColors.mute,
                   title: s.title,
                   subtitle: s.subtitle,
-                  locked: !s.free,
-                  badge: s.free ? 'חינם' : null,
-                  onTap: () => s.free ? context.push('/scenario/${s.id}') : context.push('/pack'),
+                  locked: !s.free && !kUnlockAll,
+                  badge: s.free ? 'חינם' : (kUnlockAll ? 'תצוגה מקדימה' : null),
+                  onTap: () => s.free || kUnlockAll ? context.push('/scenario/${s.id}') : context.push('/pack'),
                 ),
                 if ((progress.scenarioStars[s.id] ?? 0) > 0)
                   Padding(
@@ -94,7 +95,7 @@ class HomeScreen extends ConsumerWidget {
           _PackCard(onTap: () => context.push('/pack')),
           const SizedBox(height: 20),
           const Text(
-            'התרחישים וההסברים טרם נבדקו על ידי מורה נהיגה מוסמך. האפליקציה אינה אפליקציה רשמית של משרד התחבורה.',
+            'מקור שאלות התיאוריה: מאגר השאלות של משרד התחבורה (data.gov.il). התרחישים טרם נבדקו על ידי מורה נהיגה מוסמך. האפליקציה אינה אפליקציה רשמית של משרד התחבורה.',
             style: TextStyle(color: AppColors.mute, fontSize: 12),
           ),
         ],
@@ -102,6 +103,14 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 }
+
+IconData _topicIcon(String topic) => switch (topic) {
+      'כיכרות' => Icons.roundabout_right,
+      'הולכי רגל' => Icons.directions_walk,
+      'עקיפה' => Icons.local_shipping,
+      'מיוחד' => Icons.emergency,
+      _ => Icons.traffic,
+    };
 
 class _ReadinessCard extends StatelessWidget {
   const _ReadinessCard({required this.readiness, required this.ready, required this.sample});
@@ -136,8 +145,7 @@ class _ReadinessCard extends StatelessWidget {
         ),
         if (sample) ...[
           const SizedBox(height: 8),
-          const Text('גרסת פיתוח: 10 שאלות לדוגמה. המאגר הרשמי ייטען בהמשך.',
-              style: TextStyle(color: Color(0xffd6e4f7), fontSize: 12)),
+          const Text('גרסת פיתוח: שאלות לדוגמה בלבד.', style: TextStyle(color: Color(0xffd6e4f7), fontSize: 12)),
         ],
       ]),
     );

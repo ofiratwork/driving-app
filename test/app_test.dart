@@ -13,7 +13,11 @@ void main() {
       overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
       child: const SivuvApp(),
     ));
-    await tester.pumpAndSettle();
+    // Asset loading (the 700 KB question bank) is real I/O, so give it real time.
+    for (var i = 0; i < 50 && find.text('כיכר בשעת עומס').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
     expect(find.text('שיעור יומי'), findsOneWidget);
     expect(find.text('כיכר בשעת עומס'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('שיעור יומי'))), TextDirection.rtl);

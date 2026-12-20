@@ -3,7 +3,9 @@
 אפליקציית Flutter (אנדרואיד + iOS) ללומדי נהיגה בישראל:
 
 - **תיאוריה – חינם, בלי פרסומות:** שיעור יומי של 10 שאלות עם הסבר, חזרה מרווחת (Leitner), תרגול טעויות, מבחן דמה (30 שאלות, 40 דקות, עוברים עם 26), אחוז מוכנות, נקודות ורצף ימים.
-- **חבילת טסט מעשי – רכישה חד-פעמית (49–59 ₪):** תרחישי כביש דו-ממדיים במבט עילי, שבהם מקבלים החלטות בזמן אמת. כרגע 2 תרחישים חינמיים ומסך "אני רוצה את החבילה" למדידת ביקוש.
+- **חבילת טסט מעשי – רכישה חד-פעמית (49–59 ₪):** תרחישי כביש דו-ממדיים במבט עילי, שבהם מקבלים החלטות בזמן אמת. כרגע 10 תרחישים (2 חינמיים) ומסך "אני רוצה את החבילה" למדידת ביקוש.
+
+גרסת ווב לניסיון: https://ofiratwork.github.io/driving-app/ (נבנית עם `--dart-define=UNLOCK_ALL=true`, כל התרחישים פתוחים).
 
 שם העבודה "סיבוב" הוא זמני.
 
@@ -27,15 +29,24 @@ lib/
   features/scenarios/          מנוע תרחישים (לוגיקה טהורה) + ציור ב-Flame
   features/practical/          מסך חבילת הטסט המעשי (fake door)
 assets/
-  questions/bank_he.json       מאגר שאלות (כרגע 10 שאלות לדוגמה)
+  questions/bank_he.json       מאגר שאלות רשמי, רישיון B (1,273 שאלות)
   scenarios/*.json             תרחישים, אחד לקובץ; index.json קובע סדר
 ```
+
+## עדכון מאגר השאלות
+
+1. בדפדפן: https://data.gov.il/api/3/action/datastore_search?resource_id=bf7cb748-f220-474b-a4d5-2d59f93db28d&limit=5000 ושמירה כ-`tqhe.json`.
+2. `dart run tool/import_bank.dart tqhe.json assets/questions/bank_he.json B`
+
+למאגר אין הסברים לתשובות; השדה `explanation` ריק עד שייכתבו ויאושרו. התמונות נטענות כרגע מאתר gov.il.
 
 ## הוספת תרחיש בלי קוד
 
 כל תרחיש הוא קובץ JSON ב-`assets/scenarios/`, ונוסף ל-`index.json`. עולם התרחיש ברוחב 400 יחידות, ציר y כלפי מטה.
 
-- `map`: צורות לציור: `rect`, `circle`, `building`, `tree`, `dashes`, `zebra`, `yieldTeeth`, `yieldSign`.
+- `map`: צורות לציור: `rect`, `circle`, `building`, `tree`, `dashes`, `line`, `zebra`, `yieldTeeth`, `yieldSign`, `stopSign`, `light` (רמזור עם `id`).
+- `agents[].kind`: `car`, `bus`, `ped`, `ball`; `speed: 0` = רכב חונה; `siren: true` = רכב חירום.
+- רמזורים: `lights` ברמת התרחיש, ובכל צעד `lights` / `lightsOnAsk` / `lightsAfter` / `lightsOnWrong`.
 - `player` / `agents[].path`: מסלולים מנקודות `{"p":[x,y]}` וקשתות `{"arc":[cx,cy,r,a0,a1,step]}` (מעלות).
 - `steps`: נקודות החלטה. `stop` = היכן הרכב נעצר, `moves` = תנועת רכבים/הולכי רגל בזמן ההתקרבות, `options` עם `correct`, `drive` (הרכב ממשיך ועלול להתנגש) ו-`severity` (`fail` פוסל, `minor` הערה בלבד).
 - `reviewed`: להפוך ל-`true` רק אחרי אישור מורה נהיגה מוסמך.
@@ -45,5 +56,5 @@ assets/
 ## לפני העלאה לחנויות
 
 - **מזהה האפליקציה** (`app.sivuv.sivuv`) הוא זמני. חייבים לקבוע את הסופי לפני ההעלאה הראשונה, כי אחר כך אי אפשר לשנות.
-- מאגר השאלות הרשמי של משרד התחבורה (data.gov.il, `tqhe`) עוד לא יובא.
+- לאשר מול עורך דין את רישיון המאגר ואת השימוש בתמונות לפני שמכניסים אותן לאפליקציה.
 - Firebase (Analytics, Crashlytics, סנכרון) ו-RevenueCat (רכישות) עוד לא מחוברים. כרגע אנליטיקס נכתב ללוג בלבד.

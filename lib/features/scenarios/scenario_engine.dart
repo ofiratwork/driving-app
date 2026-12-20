@@ -62,7 +62,8 @@ class ScenarioEngine extends ChangeNotifier {
   int stepIndex = 0;
   double playerS = 0;
   Phase phase = Phase.approach;
-  bool blinking = false;
+  Blink? blinking;
+  late final Map<String, LightState> lights = {...scenario.lights};
   int mistakes = 0;
   int fails = 0;
   int score = 0;
@@ -91,6 +92,7 @@ class ScenarioEngine extends ChangeNotifier {
     burst = null;
     feedback = null;
     _dur = math.max(0.9, (_stops[stepIndex] - playerS) / approachSpeed);
+    lights.addAll(s.lights);
     for (final m in s.moves) {
       final a = agents[m.agentId]!;
       if (m.from != null && m.to != null) {
@@ -108,8 +110,9 @@ class ScenarioEngine extends ChangeNotifier {
 
   void _ask() {
     phase = Phase.ask;
-    if (step!.unblink) blinking = false;
-    _snap = _Snapshot(playerS, {for (final a in agents.values) a.def.id: (a.f, a.go)});
+    if (step!.unblink) blinking = null;
+    lights.addAll(step!.lightsOnAsk);
+    _snap = _Snapshot(playerS, {for (final a in agents.values) a.def.id: (a.f, a.go)}, {...lights});
     notifyListeners();
   }
 
@@ -139,7 +142,8 @@ class ScenarioEngine extends ChangeNotifier {
             ..delay = s.delay;
         }
       }
-      if (s.blink) blinking = true;
+      if (s.blink != null) blinking = s.blink;
+      lights.addAll(s.lightsAfter);
       feedback = StepFeedback(
         kind: o.correct ? FeedbackKind.correct : FeedbackKind.minor,
         title: o.correct ? 'נכון! +$gain' : 'הערת בוחן: לא פוסל, אבל מוריד נקודות',
@@ -155,6 +159,7 @@ class ScenarioEngine extends ChangeNotifier {
       phase = Phase.wrong;
       _t = 0;
       _moveWrong = o.drive;
+      lights.addAll(s.lightsOnWrong);
       for (final m in s.moves) {
         agents[m.agentId]!
           ..go = true
@@ -182,6 +187,9 @@ class ScenarioEngine extends ChangeNotifier {
     for (final m in step!.moves) {
       agents[m.agentId]!.go = false;
     }
+    lights
+      ..clear()
+      ..addAll(_snap!.lights);
     burst = null;
     feedback = null;
     phase = Phase.ask;
@@ -190,7 +198,7 @@ class ScenarioEngine extends ChangeNotifier {
 
   void tick(double dt) {
     for (final a in agents.values) {
-      if (!a.go) continue;
+      if (!a.go || a.def.speed == 0) continue;
       if (a.delay > 0) {
         a.delay -= dt;
       } else {
@@ -228,7 +236,7 @@ class ScenarioEngine extends ChangeNotifier {
           for (final a in agents.values) {
             if (!a.visible) continue;
             final q = a.pose.pos;
-            if (p.distanceTo(q) < (a.def.kind == AgentKind.ped ? 17 : 22)) {
+            if (p.distanceTo(q) < a.def.radius) {
               burst = Burst(Vec((p.x + q.x) / 2, (p.y + q.y) / 2));
               for (final b in agents.values) {
                 b.go = false;
@@ -264,7 +272,8 @@ class ScenarioEngine extends ChangeNotifier {
 }
 
 class _Snapshot {
-  _Snapshot(this.playerS, this.agents);
+  _Snapshot(this.playerS, this.agents, this.lights);
   final double playerS;
   final Map<String, (double, bool)> agents;
+  final Map<String, LightState> lights;
 }

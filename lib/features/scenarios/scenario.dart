@@ -54,9 +54,13 @@ class ScenarioStep {
     this.moves = const [],
     this.hold = 0,
     this.only,
-    this.blink = false,
+    this.blink,
     this.unblink = false,
     this.delay = 0,
+    this.lights = const {},
+    this.lightsOnAsk = const {},
+    this.lightsAfter = const {},
+    this.lightsOnWrong = const {},
   });
 
   final Vec stop;
@@ -72,9 +76,17 @@ class ScenarioStep {
 
   /// After a correct answer only these agents move (null = all in [moves]).
   final List<String>? only;
-  final bool blink;
+  /// Indicator to switch on after a correct answer: left or right.
+  final Blink? blink;
   final bool unblink;
   final double delay;
+
+  /// Traffic-light states (light id → red/yellow/green) applied when the step
+  /// starts, when the question appears, after a right answer, after a wrong one.
+  final Map<String, LightState> lights;
+  final Map<String, LightState> lightsOnAsk;
+  final Map<String, LightState> lightsAfter;
+  final Map<String, LightState> lightsOnWrong;
 
   factory ScenarioStep.fromJson(Map<String, dynamic> j) => ScenarioStep(
         stop: Vec.fromJson(j['stop']),
@@ -86,13 +98,30 @@ class ScenarioStep {
         moves: [for (final m in (j['moves'] as List? ?? const [])) AgentMove.fromJson(m as Map<String, dynamic>)],
         hold: (j['hold'] as num? ?? 0).toDouble(),
         only: (j['only'] as List?)?.cast<String>(),
-        blink: j['blink'] as bool? ?? false,
+        blink: switch (j['blink']) {
+          'left' => Blink.left,
+          'right' || true => Blink.right,
+          _ => null,
+        },
         unblink: j['unblink'] as bool? ?? false,
         delay: (j['delay'] as num? ?? 0).toDouble(),
+        lights: parseLights(j['lights']),
+        lightsOnAsk: parseLights(j['lightsOnAsk']),
+        lightsAfter: parseLights(j['lightsAfter']),
+        lightsOnWrong: parseLights(j['lightsOnWrong']),
       );
 }
 
-enum AgentKind { car, ped }
+enum Blink { left, right }
+
+enum LightState { red, yellow, green }
+
+Map<String, LightState> parseLights(Object? j) => {
+      for (final e in (j as Map<String, dynamic>? ?? const {}).entries) e.key: LightState.values.byName(e.value as String),
+    };
+
+/// Kinds of moving things. A speed of 0 makes a parked vehicle.
+enum AgentKind { car, ped, bus, ball }
 
 class AgentDef {
   const AgentDef({
@@ -102,6 +131,7 @@ class AgentDef {
     required this.speed,
     required this.path,
     this.start,
+    this.siren = false,
   });
 
   final String id;
@@ -111,13 +141,25 @@ class AgentDef {
   final PathGeom path;
   final Vec? start;
 
+  /// Emergency vehicle with flashing lights.
+  final bool siren;
+
+  /// Collision radius in world units.
+  double get radius => switch (kind) {
+        AgentKind.ped => 17,
+        AgentKind.ball => 12,
+        AgentKind.car => 22,
+        AgentKind.bus => 34,
+      };
+
   factory AgentDef.fromJson(Map<String, dynamic> j) => AgentDef(
         id: j['id'] as String,
-        kind: j['kind'] == 'ped' ? AgentKind.ped : AgentKind.car,
+        kind: AgentKind.values.byName(j['kind'] as String? ?? 'car'),
         color: parseColor(j['color'] as String),
         speed: (j['speed'] as num).toDouble(),
         path: PathGeom.fromJson(j['path'] as List),
         start: j['start'] == null ? null : Vec.fromJson(j['start']),
+        siren: j['siren'] as bool? ?? false,
       );
 }
 
@@ -148,6 +190,7 @@ class Scenario {
     required this.player,
     required this.agents,
     required this.steps,
+    this.lights = const {},
   });
 
   final String id;
@@ -167,6 +210,9 @@ class Scenario {
   final List<AgentDef> agents;
   final List<ScenarioStep> steps;
 
+  /// Initial traffic-light states.
+  final Map<String, LightState> lights;
+
   factory Scenario.fromJson(Map<String, dynamic> j) {
     final view = j['view'] as Map<String, dynamic>? ?? const {};
     final s = Scenario(
@@ -185,6 +231,7 @@ class Scenario {
       player: PathGeom.fromJson(j['player'] as List),
       agents: [for (final a in j['agents'] as List) AgentDef.fromJson(a as Map<String, dynamic>)],
       steps: [for (final st in j['steps'] as List) ScenarioStep.fromJson(st as Map<String, dynamic>)],
+      lights: parseLights(j['lights']),
     );
     s.validate();
     return s;
@@ -193,6 +240,14 @@ class Scenario {
   /// Throws [FormatException] for content mistakes that would break play.
   void validate() {
     final ids = {for (final a in agents) a.id};
+    final lightIds = {for (final m in map) if (m.type == 'light') m.props['id'] as String};
+    void checkLights(Map<String, LightState> l, String where) {
+      for (final k in l.keys) {
+        if (!lightIds.contains(k)) throw FormatException('$id $where: unknown light $k');
+      }
+    }
+
+    checkLights(lights, 'lights');
     for (final (i, st) in steps.indexed) {
       final correct = st.options.where((o) => o.correct).length;
       if (correct != 1) {
@@ -200,6 +255,9 @@ class Scenario {
       }
       if (st.focus != null && !ids.contains(st.focus)) {
         throw FormatException('$id step ${i + 1}: unknown focus agent ${st.focus}');
+      }
+      for (final l in [st.lights, st.lightsOnAsk, st.lightsAfter, st.lightsOnWrong]) {
+        checkLights(l, 'step ${i + 1}');
       }
       for (final m in st.moves) {
         if (!ids.contains(m.agentId)) {

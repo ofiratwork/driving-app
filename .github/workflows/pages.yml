@@ -31,7 +31,7 @@ jobs:
           cache: true
       - run: flutter pub get
       # Pages serves the site under /<repo>/, so the base href must match.
-      - run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      - run: flutter build web --release --dart-define=UNLOCK_ALL=true --base-href "/${{ github.event.repository.name }}/"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
