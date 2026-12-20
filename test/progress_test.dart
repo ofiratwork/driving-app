@@ -7,16 +7,32 @@ import 'package:sivuv/features/progress/progress.dart';
 import 'package:sivuv/features/theory/question.dart';
 
 void main() {
-  final bank = QuestionBank.fromJson(
-      jsonDecode(File('assets/questions/bank_he.json').readAsStringSync()) as Map<String, dynamic>);
+  // Small fixture bank so the logic tests don't depend on the real data.
+  final bank = QuestionBank(source: 'test', questions: [
+    for (var i = 1; i <= 10; i++)
+      Question(
+          id: 's${i.toString().padLeft(3, '0')}',
+          text: 'q$i',
+          options: const ['a', 'b', 'c', 'd'],
+          correct: 0,
+          explanation: '',
+          topic: 't'),
+  ]);
   final d1 = DateTime(2026, 12, 14);
 
-  test('bundled bank is valid', () {
-    expect(bank.questions.length, greaterThanOrEqualTo(10));
-    for (final q in bank.questions) {
-      expect(q.options.length, 4);
-      expect(q.explanation, isNotEmpty);
+  test('bundled official bank (class B) is valid', () {
+    final real = QuestionBank.fromJson(
+        jsonDecode(File('assets/questions/bank_he.json').readAsStringSync()) as Map<String, dynamic>);
+    expect(real.isSample, isFalse);
+    expect(real.questions.length, greaterThan(1200));
+    final topics = <String>{};
+    for (final q in real.questions) {
+      expect(q.options.length, 4, reason: q.id);
+      expect(q.text, isNotEmpty, reason: q.id);
+      expect(q.options.every((o) => o.isNotEmpty), isTrue, reason: q.id);
+      topics.add(q.topic);
     }
+    expect(topics, containsAll(['חוקי התנועה', 'תמרורים', 'בטיחות', 'הכרת הרכב']));
   });
 
   test('day streak grows on consecutive days and resets after a gap', () {

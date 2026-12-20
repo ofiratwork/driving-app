@@ -95,12 +95,16 @@ class ActionTile extends StatelessWidget {
 }
 
 class FeedbackCard extends StatelessWidget {
-  const FeedbackCard({super.key, required this.good, required this.title, this.rule, required this.body, this.action});
+  const FeedbackCard(
+      {super.key, required this.good, required this.title, this.rule, required this.body, this.action, this.image});
   final bool good;
   final String title;
   final String? rule;
   final String body;
   final Widget? action;
+
+  /// Optional image URL shown under the title (theory mistakes list).
+  final String? image;
 
   @override
   Widget build(BuildContext context) {
@@ -119,8 +123,17 @@ class FeedbackCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(rule!, style: const TextStyle(color: AppColors.mute, fontWeight: FontWeight.w700, fontSize: 13)),
         ],
-        const SizedBox(height: 4),
-        Text(body),
+        if (image != null) ...[
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.network(image!,
+                height: 120,
+                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                errorBuilder: (c, e, st) => const SizedBox.shrink()),
+          ),
+        ],
+        if (body.isNotEmpty) ...[const SizedBox(height: 4), Text(body)],
         if (action != null) ...[const SizedBox(height: 12), action!],
       ]),
     );

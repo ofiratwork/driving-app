@@ -185,6 +185,10 @@ class _QuizBodyState extends ConsumerState<_QuizBody> {
         ),
         const SizedBox(height: 16),
         Text(q.text, style: t.headlineSmall),
+        if (q.image != null) ...[
+          const SizedBox(height: 12),
+          QuestionImage(url: q.image!),
+        ],
         const SizedBox(height: 16),
         for (var k = 0; k < q.options.length; k++) ...[
           _OptionButton(
@@ -201,7 +205,9 @@ class _QuizBodyState extends ConsumerState<_QuizBody> {
           FeedbackCard(
             good: answered == q.correct,
             title: answered == q.correct ? (answerStreak > 1 ? 'נכון! רצף $answerStreak' : 'נכון!') : 'לא הפעם',
-            body: q.explanation,
+            body: q.explanation.isNotEmpty
+                ? q.explanation
+                : (answered == q.correct ? '' : 'התשובה הנכונה: ${q.options[q.correct]}'),
             action: FilledButton(
               onPressed: _next,
               child: Text(index < questions.length - 1 ? 'לשאלה הבאה' : 'לתוצאות'),
@@ -256,6 +262,7 @@ class _QuizBodyState extends ConsumerState<_QuizBody> {
                 title: questions[i].text,
                 rule: 'התשובה הנכונה: ${questions[i].options[questions[i].correct]}',
                 body: questions[i].explanation,
+                image: questions[i].image,
               ),
             ),
         ],
@@ -264,6 +271,37 @@ class _QuizBodyState extends ConsumerState<_QuizBody> {
         const SizedBox(height: 10),
         OutlinedButton(onPressed: () => context.pop(), child: const Text('למסך הבית')),
       ],
+    );
+  }
+}
+
+/// Sign/situation picture of a question. Loaded from the Ministry's site
+/// for now; bundling the pictures is planned once their licence is confirmed.
+class QuestionImage extends StatelessWidget {
+  const QuestionImage({super.key, required this.url});
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 220),
+        child: Image.network(
+          url,
+          fit: BoxFit.contain,
+          // gov.il sends no CORS headers, so on the web fall back to an <img> element.
+          webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+          loadingBuilder: (c, child, p) =>
+              p == null ? child : const SizedBox(height: 120, child: Center(child: CircularProgressIndicator())),
+          errorBuilder: (c, e, st) => Container(
+            height: 60,
+            color: AppColors.card,
+            alignment: Alignment.center,
+            child: const Text('התמונה לא נטענה. בדוק את החיבור לאינטרנט.', style: TextStyle(color: AppColors.mute)),
+          ),
+        ),
+      ),
     );
   }
 }

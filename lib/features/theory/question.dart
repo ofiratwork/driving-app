@@ -16,7 +16,7 @@ class Question {
   final String explanation;
   final String topic;
 
-  /// Asset path of a sign image, when the question has one.
+  /// URL of the question's picture (sign or road situation), when it has one.
   final String? image;
 
   factory Question.fromJson(Map<String, dynamic> j) {

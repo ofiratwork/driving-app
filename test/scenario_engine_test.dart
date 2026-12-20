@@ -46,6 +46,34 @@ void main() {
     });
   }
 
+  for (final id in ids) {
+    test('$id: every wrong answer gives feedback and can be retried or continued', () {
+      final s = load(id);
+      for (var i = 0; i < s.steps.length; i++) {
+        for (var k = 0; k < s.steps[i].options.length; k++) {
+          if (s.steps[i].options[k].correct) continue;
+          final e = ScenarioEngine(s);
+          for (var j = 0; j < i; j++) {
+            run(e, () => e.phase == Phase.ask);
+            e.answer(correctIndex(e));
+            e.proceed();
+            run(e, () => e.phase != Phase.resolve);
+          }
+          run(e, () => e.phase == Phase.ask);
+          e.answer(k);
+          run(e, () => e.feedback != null);
+          if (e.feedback!.kind == FeedbackKind.fail) {
+            e.retry();
+            expect(e.phase, Phase.ask);
+          } else {
+            e.proceed();
+            run(e, () => e.phase != Phase.resolve);
+          }
+        }
+      }
+    });
+  }
+
   test('driving on past a pedestrian causes a crash, then retry rewinds', () {
     final e = ScenarioEngine(load('roundabout_busy'));
     run(e, () => e.phase == Phase.ask);
