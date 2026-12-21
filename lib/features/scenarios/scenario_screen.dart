@@ -3,12 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/flags.dart';
 import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../practical/practical_pack_screen.dart';
 import 'scenario.dart';
 import 'scenario_engine.dart';
 import 'scenario_game.dart';
+
+/// Free scenarios are open to everyone; the rest need the practical-test pack.
+bool canPlay(Scenario s) => s.free || kUnlockAll;
 
 class ScenarioScreen extends ConsumerWidget {
   const ScenarioScreen({super.key, required this.id});
@@ -21,6 +26,9 @@ class ScenarioScreen extends ConsumerWidget {
       data: (list) {
         final s = list.where((x) => x.id == id).firstOrNull;
         if (s == null) return const Scaffold(body: Center(child: Text('התרחיש לא נמצא')));
+        // Paid scenarios are only playable in the unlocked preview build. Any other
+        // way in (home, "next scenario", a direct link) lands on the payment page.
+        if (!canPlay(s)) return const PracticalPackScreen();
         return _ScenarioPlayer(key: ValueKey(s.id), scenario: s, all: list);
       },
       loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -177,7 +185,7 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
       OutlinedButton(
         onPressed: () => next == null
             ? context.pushReplacement('/pack')
-            : context.pushReplacement(next.free ? '/scenario/${next.id}' : '/pack'),
+            : context.pushReplacement(canPlay(next) ? '/scenario/${next.id}' : '/pack'),
         child: Text(next == null ? 'עוד תרחישים בחבילת הטסט המעשי' : 'לתרחיש הבא: ${next.title}'),
       ),
     ]);
