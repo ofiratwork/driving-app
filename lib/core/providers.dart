@@ -8,6 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../features/progress/progress.dart';
 import '../features/scenarios/scenario.dart';
 import '../features/theory/question.dart';
+import 'analytics.dart';
+
+export 'analytics.dart' show Analytics, DebugAnalytics, PostHogAnalytics;
 
 /// Overridden in main() with the loaded instance.
 final sharedPrefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError('override in main'));
@@ -28,17 +31,19 @@ final scenariosProvider = FutureProvider<List<Scenario>>((ref) async {
   ];
 });
 
-/// Product analytics. Logs to the console until Firebase Analytics is wired in.
-abstract class Analytics {
-  void log(String event, [Map<String, Object?> params = const {}]);
-}
+/// PostHog project key, passed at build time: `--dart-define=POSTHOG_KEY=phc_...`.
+/// Without it, events only go to the console (local runs, tests, the preview build).
+const String kPosthogKey = String.fromEnvironment('POSTHOG_KEY');
+const String kPosthogHost = String.fromEnvironment('POSTHOG_HOST', defaultValue: 'https://eu.i.posthog.com');
 
-class DebugAnalytics implements Analytics {
-  @override
-  void log(String event, [Map<String, Object?> params = const {}]) => debugPrint('[analytics] $event $params');
-}
-
-final analyticsProvider = Provider<Analytics>((ref) => DebugAnalytics());
+final analyticsProvider = Provider<Analytics>((ref) {
+  if (kPosthogKey.isEmpty) return DebugAnalytics();
+  return PostHogAnalytics(
+    apiKey: kPosthogKey,
+    host: kPosthogHost,
+    distinctId: anonymousId(ref.read(sharedPrefsProvider)),
+  );
+});
 
 class ProgressNotifier extends Notifier<Progress> {
   static const _key = 'progress.v1';

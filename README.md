@@ -57,4 +57,17 @@ assets/
 
 - **מזהה האפליקציה** (`app.sivuv.sivuv`) הוא זמני. חייבים לקבוע את הסופי לפני ההעלאה הראשונה, כי אחר כך אי אפשר לשנות.
 - לאשר מול עורך דין את רישיון המאגר ואת השימוש בתמונות לפני שמכניסים אותן לאפליקציה.
-- Firebase (Analytics, Crashlytics, סנכרון) ו-RevenueCat (רכישות) עוד לא מחוברים. כרגע אנליטיקס נכתב ללוג בלבד.
+- Firebase (Crashlytics, סנכרון) ו-RevenueCat (רכישות) עוד לא מחוברים.
+
+## מדידה (PostHog)
+
+אירועים נשלחים ל-PostHog (שרת אירופי) כשהאפליקציה נבנית עם `--dart-define=POSTHOG_KEY=phc_...`. בלי המפתח הם נכתבים ללוג בלבד. האירועים אנונימיים: מזהה אקראי שנשמר במכשיר, בלי פרטים אישיים ובלי פרופיל משתמש.
+
+- `app_open` – פתיחת האפליקציה (המכנה של הבדיקה).
+- `practical_pack_view` – כניסה למסך החבילה.
+- `practical_pack_waitlist` – לחיצה על "אני רוצה את החבילה".
+- `scenario_start` / `scenario_finish`, `quiz_start` / `quiz_finish`.
+
+**הגדרה חד-פעמית:** לפתוח פרויקט ב-PostHog Cloud (EU), להעתיק את ה-Project API key, ולהוסיף אותו במאגר תחת Settings → Secrets and variables → Actions → Variables בשם `POSTHOG_KEY`. מפתח הפרויקט של PostHog נועד להיות ציבורי בקוד הלקוח, ולכן משתנה ולא סוד.
+
+**גרסאות הדפדפן:** `/driving-app/` היא הגרסה למשתמשים (נעולה, עם מדידה). `/driving-app/preview/` פתוחה כולה, בלי מדידה.
