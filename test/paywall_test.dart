@@ -30,6 +30,7 @@ void main() {
       await tester.pump();
     }
     expect(find.text('חבילת הטסט המעשי'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('אני רוצה את החבילה'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('אני רוצה את החבילה'), findsOneWidget);
   });
 }
