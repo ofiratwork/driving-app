@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sivuv/features/scenarios/scenario.dart';
@@ -16,7 +17,7 @@ void run(ScenarioEngine e, bool Function() until) {
   expect(until(), isTrue, reason: 'engine stuck in ${e.phase} at step ${e.stepIndex}');
 }
 
-int correctIndex(ScenarioEngine e) => e.step!.options.indexWhere((o) => o.correct);
+int correctIndex(ScenarioEngine e) => e.options.indexWhere((o) => o.correct);
 
 void main() {
   final ids = (jsonDecode(File('assets/scenarios/index.json').readAsStringSync()) as List).cast<String>();
@@ -60,7 +61,7 @@ void main() {
             run(e, () => e.phase != Phase.resolve);
           }
           run(e, () => e.phase == Phase.ask);
-          e.answer(k);
+          e.answer(e.options.indexOf(s.steps[i].options[k]));
           run(e, () => e.feedback != null);
           if (e.feedback!.kind == FeedbackKind.fail) {
             e.retry();
@@ -77,7 +78,7 @@ void main() {
   test('driving on past a pedestrian causes a crash, then retry rewinds', () {
     final e = ScenarioEngine(load('roundabout_busy'));
     run(e, () => e.phase == Phase.ask);
-    final drive = e.step!.options.indexWhere((o) => o.drive);
+    final drive = e.options.indexWhere((o) => o.drive);
     final before = e.playerS;
     e.answer(drive);
     expect(e.phase, Phase.wrong);
@@ -96,7 +97,7 @@ void main() {
     final e = ScenarioEngine(load('roundabout_busy'));
     for (var i = 0; i < e.scenario.steps.length; i++) {
       run(e, () => e.phase == Phase.ask);
-      final minor = e.step!.options.indexWhere((o) => o.severity == Severity.minor && !o.correct);
+      final minor = e.options.indexWhere((o) => o.severity == Severity.minor && !o.correct);
       if (i == 2 && minor >= 0) {
         e.answer(minor);
         expect(e.phase, Phase.resolve);
@@ -110,6 +111,41 @@ void main() {
     run(e, () => e.finished);
     expect(e.mistakes, 1);
     expect(e.stars, 2);
+  });
+
+  test('options are shuffled, and every step offers 4 plausible choices', () {
+    for (final id in ids) {
+      for (final st in load(id).steps) {
+        expect(st.options.length, 4, reason: '$id: ${st.question}');
+      }
+    }
+    final positions = <int>{};
+    for (var seed = 0; seed < 20; seed++) {
+      final e = ScenarioEngine(load('junction_unmarked'), random: Random(seed));
+      run(e, () => e.phase == Phase.ask);
+      positions.add(correctIndex(e));
+    }
+    expect(positions.length, greaterThan(1), reason: 'the right answer must move around');
+  });
+
+  test('the hazard is not highlighted until the player answers', () {
+    final e = ScenarioEngine(load('roundabout_busy'));
+    run(e, () => e.phase == Phase.ask);
+    expect(e.focus, isNull);
+    e.answer(correctIndex(e));
+    expect(e.focus, isNotNull);
+  });
+
+  test('not deciding in time is a disqualifying mistake that can be retried', () {
+    final e = ScenarioEngine(load('stop_sign'));
+    run(e, () => e.phase == Phase.ask);
+    run(e, () => e.feedback != null);
+    expect(e.phase, Phase.wrong);
+    expect(e.feedback!.title, 'לא החלטת בזמן');
+    expect(e.fails, 1);
+    e.retry();
+    expect(e.phase, Phase.ask);
+    expect(e.timeLeft, 1);
   });
 
   test('validation rejects a step without exactly one correct option', () {

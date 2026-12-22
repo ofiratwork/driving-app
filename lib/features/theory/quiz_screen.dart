@@ -42,6 +42,10 @@ class _QuizBodyState extends ConsumerState<_QuizBody> {
   static const weakSize = 15;
 
   late List<Question> questions;
+
+  /// Display order of each question's options. The official wording stays,
+  /// but the position of the right answer changes every time.
+  late List<List<int>> orders;
   final Map<int, int> chosen = {};
   int index = 0;
   int sessionPoints = 0;
@@ -75,6 +79,7 @@ class _QuizBodyState extends ConsumerState<_QuizBody> {
           }
         });
     }
+    orders = [for (final q in questions) List.generate(q.options.length, (i) => i)..shuffle(rng)];
     ref.read(analyticsProvider).log('quiz_start', {'mode': widget.mode.name, 'count': questions.length});
   }
 
@@ -190,7 +195,7 @@ class _QuizBodyState extends ConsumerState<_QuizBody> {
           QuestionImage(url: q.image!),
         ],
         const SizedBox(height: 16),
-        for (var k = 0; k < q.options.length; k++) ...[
+        for (final k in orders[index]) ...[
           _OptionButton(
             text: q.options[k],
             state: answered == null || isMock

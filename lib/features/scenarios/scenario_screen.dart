@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flame/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,11 +44,16 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
   late ScenarioEngine engine;
   late ScenarioGame game;
   bool recorded = false;
+  Timer? _clock;
 
   @override
   void initState() {
     super.initState();
     _start();
+    // Redraw the countdown bar while a question is open.
+    _clock = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      if (mounted && engine.phase == Phase.ask) setState(() {});
+    });
   }
 
   void _start() {
@@ -76,6 +83,7 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
 
   @override
   void dispose() {
+    _clock?.cancel();
     engine.removeListener(_onEngine);
     super.dispose();
   }
@@ -115,8 +123,18 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
       case Phase.ask:
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(step!.question, style: t.titleLarge),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: engine.timeLeft,
+              minHeight: 6,
+              backgroundColor: AppColors.line,
+              valueColor: AlwaysStoppedAnimation(engine.timeLeft < .3 ? AppColors.red : AppColors.blue),
+            ),
+          ),
           const SizedBox(height: 12),
-          for (var k = 0; k < step.options.length; k++) ...[
+          for (var k = 0; k < engine.options.length; k++) ...[
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                 alignment: AlignmentDirectional.centerStart,
@@ -125,7 +143,7 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
                 textStyle: const TextStyle(fontFamily: 'Heebo', fontSize: 16, fontWeight: FontWeight.w500),
               ),
               onPressed: () => engine.answer(k),
-              child: Text(step.options[k].text),
+              child: Text(engine.options[k].text),
             ),
             const SizedBox(height: 10),
           ],
