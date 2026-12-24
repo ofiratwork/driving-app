@@ -30,11 +30,19 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      # Pages serves the site under /<repo>/, so the base href must match.
-      - run: flutter build web --release --dart-define=UNLOCK_ALL=true --base-href "/${{ github.event.repository.name }}/"
+      # Two builds on one site. Pages serves it under /<repo>/, so each base href must match.
+      # 1. /<repo>/ : what real users see (and ads point to). Paid scenarios are locked,
+      #    so the "I want the pack" screen is reachable, and events go to PostHog
+      #    when the POSTHOG_KEY repository variable is set.
+      - run: flutter build web --release --dart-define=POSTHOG_KEY=${{ vars.POSTHOG_KEY }} --base-href "/${{ github.event.repository.name }}/"
+      - run: mv build/web site
+      # 2. /<repo>/preview/ : everything unlocked, for the team. No analytics, so it
+      #    doesn't pollute the demand numbers.
+      - run: flutter build web --release --dart-define=UNLOCK_ALL=true --base-href "/${{ github.event.repository.name }}/preview/"
+      - run: mv build/web site/preview
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4
