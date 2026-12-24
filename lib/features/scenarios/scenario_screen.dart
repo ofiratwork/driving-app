@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flame/game.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -51,6 +53,12 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
   late ScenarioGame game;
   bool recorded = false;
 
+  /// Options are shown in a random order per step, so the position of the
+  /// right answer is never a hint. Fixed for the whole run of the scenario.
+  final _rnd = Random();
+  final _orders = <int, List<int>>{};
+  List<int> _order(int step, int n) => _orders.putIfAbsent(step, () => List.generate(n, (i) => i)..shuffle(_rnd));
+
   @override
   void initState() {
     super.initState();
@@ -66,6 +74,7 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
 
   void _restart() {
     engine.removeListener(_onEngine);
+    _orders.clear();
     setState(_start);
   }
 
@@ -124,7 +133,7 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(step!.question, style: t.titleLarge),
           const SizedBox(height: 12),
-          for (var k = 0; k < step.options.length; k++) ...[
+          for (final k in _order(engine.stepIndex, step.options.length)) ...[
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                 alignment: AlignmentDirectional.centerStart,
