@@ -43,8 +43,9 @@ class Burst {
 /// Plays a [Scenario]: drives the player's car to each decision point, asks,
 /// and resolves the answer. Pure logic, no rendering, so it is unit-testable.
 class ScenarioEngine extends ChangeNotifier {
-  ScenarioEngine(this.scenario, {this.streak = 0})
-      : agents = {for (final a in scenario.agents) a.id: AgentState(a)},
+  ScenarioEngine(this.scenario, {this.streak = 0, math.Random? random, this.timed = true})
+      : _rng = random ?? math.Random(),
+        agents = {for (final a in scenario.agents) a.id: AgentState(a)},
         _stops = [for (final s in scenario.steps) scenario.player.nearest(s.stop)] {
     _beginStep();
   }
@@ -54,7 +55,14 @@ class ScenarioEngine extends ChangeNotifier {
   static const double outroSpeed = 80;
   static const double revealDelay = 1.3;
 
+  /// Default seconds to answer, as on the road: hesitation is a mistake too.
+  static const double defaultTimeLimit = 12;
+
   final Scenario scenario;
+  final math.Random _rng;
+
+  /// Whether decisions have a time limit (off in tests that think slowly).
+  final bool timed;
   final Map<String, AgentState> agents;
   final List<double> _stops;
 
@@ -71,6 +79,11 @@ class ScenarioEngine extends ChangeNotifier {
   StepFeedback? feedback;
 
   double _t = 0, _from = 0, _dur = 1;
+  double _askT = 0;
+
+  /// Display order of the current step's options (indexes into step.options),
+  /// shuffled each time so the right answer is never in a fixed place.
+  List<int> _order = const [];
   bool _firstTry = true, _continue = false, _moveWrong = false;
   _Snapshot? _snap;
 
@@ -81,7 +94,18 @@ class ScenarioEngine extends ChangeNotifier {
   /// 3 stars for a clean drive, 2 for up to two mistakes, otherwise 1.
   int get stars => mistakes == 0 ? 3 : (mistakes <= 2 ? 2 : 1);
 
-  AgentState? get focus => phase == Phase.ask && step?.focus != null ? agents[step!.focus] : null;
+  /// Options of the current step, in display order.
+  List<ScenarioOption> get options => [for (final i in _order) step!.options[i]];
+
+  double get timeLimit => step?.timeLimit ?? defaultTimeLimit;
+
+  /// 1 → 0 while the question waits for an answer.
+  double get timeLeft => timed && phase == Phase.ask ? (1 - _askT / timeLimit).clamp(0, 1) : 1;
+
+  /// The hazard is highlighted only after answering, so spotting it is part
+  /// of the challenge.
+  AgentState? get focus =>
+      (phase == Phase.resolve || phase == Phase.wrong) && step?.focus != null ? agents[step!.focus] : null;
 
   void _beginStep() {
     final s = scenario.steps[stepIndex];
@@ -93,6 +117,7 @@ class ScenarioEngine extends ChangeNotifier {
     feedback = null;
     _dur = math.max(0.9, (_stops[stepIndex] - playerS) / approachSpeed);
     lights.addAll(s.lights);
+    _order = List.generate(s.options.length, (i) => i)..shuffle(_rng);
     for (final m in s.moves) {
       final a = agents[m.agentId]!;
       if (m.from != null && m.to != null) {
@@ -110,17 +135,18 @@ class ScenarioEngine extends ChangeNotifier {
 
   void _ask() {
     phase = Phase.ask;
+    _askT = 0;
     if (step!.unblink) blinking = null;
     lights.addAll(step!.lightsOnAsk);
     _snap = _Snapshot(playerS, {for (final a in agents.values) a.def.id: (a.f, a.go)}, {...lights});
     notifyListeners();
   }
 
-  /// Answers the current question with option index [k].
+  /// Answers with option [k] in display order (see [options]).
   void answer(int k) {
     if (phase != Phase.ask) return;
     final s = step!;
-    final o = s.options[k];
+    final o = s.options[_order[k]];
     if (o.correct || o.severity == Severity.minor) {
       final int gain;
       if (o.correct) {
@@ -193,6 +219,26 @@ class ScenarioEngine extends ChangeNotifier {
     burst = null;
     feedback = null;
     phase = Phase.ask;
+    _askT = 0;
+    _order.shuffle(_rng);
+    notifyListeners();
+  }
+
+  void _timeout() {
+    final s = step!;
+    streak = 0;
+    mistakes++;
+    fails++;
+    _firstTry = false;
+    phase = Phase.wrong;
+    _t = revealDelay;
+    _moveWrong = false;
+    feedback = StepFeedback(
+      kind: FeedbackKind.fail,
+      title: 'לא החלטת בזמן',
+      rule: s.rule,
+      why: 'על הכביש אין זמן להתלבט. ${s.why}',
+    );
     notifyListeners();
   }
 
@@ -266,7 +312,10 @@ class ScenarioEngine extends ChangeNotifier {
       case Phase.done:
         playerS = math.min(scenario.player.length, playerS + outroSpeed * dt);
       case Phase.ask:
-        break;
+        if (timed) {
+          _askT += dt;
+          if (_askT >= timeLimit) _timeout();
+        }
     }
   }
 }

@@ -61,6 +61,7 @@ class ScenarioStep {
     this.lightsOnAsk = const {},
     this.lightsAfter = const {},
     this.lightsOnWrong = const {},
+    this.timeLimit,
   });
 
   final Vec stop;
@@ -88,6 +89,9 @@ class ScenarioStep {
   final Map<String, LightState> lightsAfter;
   final Map<String, LightState> lightsOnWrong;
 
+  /// Seconds to decide; null uses the engine default.
+  final double? timeLimit;
+
   factory ScenarioStep.fromJson(Map<String, dynamic> j) => ScenarioStep(
         stop: Vec.fromJson(j['stop']),
         question: j['question'] as String,
@@ -109,6 +113,7 @@ class ScenarioStep {
         lightsOnAsk: parseLights(j['lightsOnAsk']),
         lightsAfter: parseLights(j['lightsAfter']),
         lightsOnWrong: parseLights(j['lightsOnWrong']),
+        timeLimit: (j['time'] as num?)?.toDouble(),
       );
 }
 
