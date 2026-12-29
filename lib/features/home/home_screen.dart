@@ -30,7 +30,13 @@ class HomeScreen extends ConsumerWidget {
           bank.when(
             data: (b) {
               final readiness = progress.readiness(b);
-              return _ReadinessCard(readiness: readiness, ready: progress.examReady, sample: b.isSample);
+              return _ReadinessCard(
+                readiness: readiness,
+                lastMocks: progress.lastMocks,
+                coverage: progress.coverageCounts(b),
+                ready: progress.examReady,
+                sample: b.isSample,
+              );
             },
             loading: () => const SizedBox(height: 120, child: Center(child: CircularProgressIndicator())),
             error: (e, _) => Text('שגיאה בטעינת השאלות: $e'),
@@ -113,8 +119,15 @@ IconData _topicIcon(String topic) => switch (topic) {
     };
 
 class _ReadinessCard extends StatelessWidget {
-  const _ReadinessCard({required this.readiness, required this.ready, required this.sample});
+  const _ReadinessCard(
+      {required this.readiness,
+      required this.lastMocks,
+      required this.coverage,
+      required this.ready,
+      required this.sample});
   final int readiness;
+  final List<MockResult> lastMocks;
+  final ({int counted, int needed}) coverage;
   final bool ready;
   final bool sample;
 
@@ -138,9 +151,25 @@ class _ReadinessCard extends StatelessWidget {
             valueColor: const AlwaysStoppedAnimation(AppColors.yellow),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Text(
-          ready ? 'עברת 3 מבחני דמה ברצף ב-90% ומעלה. אתה מוכן!' : 'המטרה: 3 מבחני דמה ברצף עם 90% ומעלה.',
+          lastMocks.isEmpty
+              ? 'מבחני דמה (70%): עוד לא עשית. נחשבים 3 האחרונים.'
+              : 'מבחני דמה (70%): ${lastMocks.map((m) => '${m.correct}/${m.total}').join(', ')}'
+                  '${lastMocks.length < 3 ? ' · חסרים ${3 - lastMocks.length}' : ''}',
+          style: const TextStyle(color: Color(0xffd6e4f7), fontSize: 13),
+        ),
+        Text(
+          'תרגול בכל הנושאים (30%): ${coverage.counted} מתוך ${coverage.needed} תשובות נכונות',
+          style: const TextStyle(color: Color(0xffd6e4f7), fontSize: 13),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          !ready
+              ? 'המטרה: 3 מבחני דמה ברצף עם 90% ומעלה. עד אז המד לא עולה מעל 90%.'
+              : readiness >= 100
+                  ? 'עברת 3 מבחני דמה ברצף ב-90% ומעלה ותרגלת את כל הנושאים. מוכנים למבחן!'
+                  : 'עברת 3 מבחני דמה ברצף ב-90% ומעלה. כדי להגיע ל-100%, תרגל עוד שאלות בכל הנושאים.',
           style: const TextStyle(color: Colors.white),
         ),
         if (sample) ...[

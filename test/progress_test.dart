@@ -69,20 +69,56 @@ void main() {
     expect(lesson.last.id, 's003');
   });
 
-  test('readiness and exam-ready', () {
+  test('readiness: 70% last 3 mocks, 30% topic coverage, capped at 90 until exam-ready', () {
+    // Two topics of 10, so 20% coverage = 2 questions answered right per topic.
+    final b = QuestionBank(source: 'test', questions: [
+      for (var i = 0; i < 20; i++)
+        Question(
+            id: 'q$i', text: 'q', options: const ['a', 'b'], correct: 0, explanation: '', topic: i < 10 ? 'A' : 'B'),
+    ]);
     var p = const Progress();
-    expect(p.readiness(bank), 0);
-    for (final q in bank.questions) {
-      for (var i = 0; i < 3; i++) {
-        p = p.answer(q.id, correct: true, today: d1);
-      }
-    }
-    expect(p.readiness(bank), 100);
+    expect(p.readiness(b), 0);
+
+    // Full coverage of topic A only: 30% * 1/2.
+    p = p.answer('q0', correct: true, today: d1).answer('q1', correct: true, today: d1);
+    expect(p.readiness(b), 15);
+    // A wrong-only answer does not count; one right answer in B is half of its target.
+    p = p.answer('q10', correct: false, today: d1).answer('q11', correct: true, today: d1);
+    expect(p.readiness(b), inInclusiveRange(22, 23)); // 30 * (1 + 0.5) / 2 = 22.5
+    p = p.answer('q12', correct: true, today: d1);
+    expect(p.readiness(b), 30);
+    expect(p.coverageCounts(b), (counted: 4, needed: 4));
+    expect(p.lastMocks, isEmpty);
+
+    // One mock at 27/30 counts as a third of the mock part.
+    p = p.addMock(const MockResult(correct: 27, total: 30, passed: true, day: '2026-12-14'));
+    expect(p.readiness(b), 53); // 30 + 70/3
+    // Three passing mocks below 90%: capped at 90 and not exam-ready.
+    p = p
+        .addMock(const MockResult(correct: 26, total: 30, passed: true, day: '2026-12-15'))
+        .addMock(const MockResult(correct: 27, total: 30, passed: true, day: '2026-12-16'))
+        .addMock(const MockResult(correct: 27, total: 30, passed: true, day: '2026-12-17'));
     expect(p.examReady, isFalse);
-    for (var i = 0; i < 3; i++) {
-      p = p.addMock(const MockResult(correct: 28, total: 30, passed: true, day: '2026-12-14'));
-    }
+    expect(p.readiness(b), 90);
+    // Only the last 3 mocks count; three at 90%+ = exam-ready and 100.
+    p = p.addMock(const MockResult(correct: 28, total: 30, passed: true, day: '2026-12-18'));
     expect(p.examReady, isTrue);
+    expect(p.readiness(b), 100);
+  });
+
+  test('full topic coverage on the real bank needs fewer than 300 right answers', () {
+    final real = QuestionBank.fromJson(
+        jsonDecode(File('assets/questions/bank_he.json').readAsStringSync()) as Map<String, dynamic>);
+    var target = 0;
+    final sizes = <String, int>{};
+    for (final q in real.questions) {
+      sizes[q.topic] = (sizes[q.topic] ?? 0) + 1;
+    }
+    for (final n in sizes.values) {
+      target += (n * Progress.topicCoverageTarget).ceil();
+    }
+    expect(target, lessThan(300));
+    expect(const Progress().coverageCounts(real), (counted: 0, needed: target));
   });
 
   test('JSON round trip keeps everything', () {
