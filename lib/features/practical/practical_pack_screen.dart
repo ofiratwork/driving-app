@@ -46,10 +46,17 @@ class _PracticalPackScreenState extends ConsumerState<PracticalPackScreen> {
             'רוב הכישלונות הם החלטה לא נכונה בצומת, בכיכר או מול הולך רגל. כאן מתרגלים בדיוק את הרגעים האלה, עד שזה אוטומטי.',
           ),
           const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: AppColors.blueSoft, borderRadius: BorderRadius.circular(10)),
+            child: const Text('החבילה עדיין בבנייה. כשתהיה מוכנה, היא תכלול:',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(height: 6),
           for (final (title, sub) in features)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.check_circle, color: AppColors.ok),
+              leading: const Icon(Icons.schedule, color: AppColors.mute),
               title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(sub),
             ),
@@ -57,13 +64,13 @@ class _PracticalPackScreenState extends ConsumerState<PracticalPackScreen> {
           Center(
             child: Text('49 ₪', style: t.headlineLarge),
           ),
-          const Center(child: Text('תשלום חד-פעמי, בלי מנוי', style: TextStyle(color: AppColors.mute))),
+          const Center(child: Text('מחיר מתוכנן, תשלום חד-פעמי, בלי מנוי. עדיין אי אפשר לקנות.', style: TextStyle(color: AppColors.mute))),
           const SizedBox(height: 16),
           if (joined)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: AppColors.blueSoft, borderRadius: BorderRadius.circular(14)),
-              child: const Text('תודה! החבילה עדיין בבנייה. הלחיצה שלך עוזרת לנו להחליט אם לבנות אותה.',
+              child: const Text('תודה! הלחיצה שלך עוזרת לנו להחליט אם לבנות את החבילה.',
                   style: TextStyle(fontWeight: FontWeight.w700)),
             )
           else
