@@ -55,12 +55,7 @@ class _PracticalPackScreenState extends ConsumerState<PracticalPackScreen> {
             ),
           const SizedBox(height: 18),
           Center(
-            child: Text.rich(TextSpan(children: [
-              const TextSpan(
-                  text: '59 ₪ ',
-                  style: TextStyle(decoration: TextDecoration.lineThrough, color: AppColors.mute, fontSize: 18)),
-              TextSpan(text: '49 ₪', style: t.headlineLarge),
-            ])),
+            child: Text('49 ₪', style: t.headlineLarge),
           ),
           const Center(child: Text('תשלום חד-פעמי, בלי מנוי', style: TextStyle(color: AppColors.mute))),
           const SizedBox(height: 16),
@@ -68,7 +63,7 @@ class _PracticalPackScreenState extends ConsumerState<PracticalPackScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: AppColors.blueSoft, borderRadius: BorderRadius.circular(14)),
-              child: const Text('נרשמת! החבילה עדיין בבנייה. נודיע לך כשהיא מוכנה, במחיר ההשקה.',
+              child: const Text('תודה! החבילה עדיין בבנייה. הלחיצה שלך עוזרת לנו להחליט אם לבנות אותה.',
                   style: TextStyle(fontWeight: FontWeight.w700)),
             )
           else

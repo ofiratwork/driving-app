@@ -32,5 +32,13 @@ void main() {
     expect(find.text('חבילת הטסט המעשי'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('אני רוצה את החבילה'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('אני רוצה את החבילה'), findsOneWidget);
+    // No made-up "was 59" price.
+    expect(find.textContaining('59'), findsNothing);
+
+    // After the tap: no promise to notify, since no contact detail is collected.
+    await tester.tap(find.text('אני רוצה את החבילה'));
+    await tester.pump();
+    expect(find.textContaining('החבילה עדיין בבנייה'), findsOneWidget);
+    expect(find.textContaining('נודיע'), findsNothing);
   });
 }
