@@ -20,6 +20,8 @@ void main() {
     }
   });
 
+  // Guard: until an instructor approves explanations, the bank ships none.
+  // When approved ones are added, replace this check with an allow-list of approved ids.
   test('no draft is shipped: the bank has no explanations and tool/ is not an asset', () {
     for (final q in bank) {
       expect(q['explanation'] ?? '', isEmpty, reason: 'question ${q['id']}');
