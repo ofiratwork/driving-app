@@ -42,7 +42,7 @@ class HomeScreen extends ConsumerWidget {
             icon: Icons.bolt,
             iconColor: AppColors.blue,
             title: 'שיעור יומי',
-            subtitle: '10 שאלות עם משוב מיידי',
+            subtitle: '10 שאלות, משוב מיידי והסבר לכל תשובה',
             badge: '5 דק׳',
             onTap: () => context.push('/quiz/lesson'),
           ),
