@@ -135,9 +135,8 @@ class Progress {
   /// 0..1: average of the last 3 mock exams, a missing exam counting as 0.
   /// [mockTarget] or better is full.
   double mockPart() {
-    final last = mocks.length > 3 ? mocks.sublist(mocks.length - 3) : mocks;
     var sum = 0.0;
-    for (final m in last) {
+    for (final m in lastMocks) {
       if (m.total > 0) sum += m.correct / m.total;
     }
     return math.min(1.0, sum / 3 / mockTarget);
@@ -161,6 +160,28 @@ class Progress {
     }
     return sum / size.length;
   }
+
+  /// For the home card: right answers that count toward coverage (capped per
+  /// topic at its target) and the total needed for full coverage.
+  ({int counted, int needed}) coverageCounts(QuestionBank bank) {
+    final size = <String, int>{};
+    final known = <String, int>{};
+    for (final q in bank.questions) {
+      size[q.topic] = (size[q.topic] ?? 0) + 1;
+      final s = stats[q.id];
+      if (s != null && s.seen > s.wrong) known[q.topic] = (known[q.topic] ?? 0) + 1;
+    }
+    var counted = 0, needed = 0;
+    for (final e in size.entries) {
+      final target = math.max(1, (e.value * topicCoverageTarget).ceil());
+      needed += target;
+      counted += math.min(known[e.key] ?? 0, target);
+    }
+    return (counted: counted, needed: needed);
+  }
+
+  /// The last (up to) 3 mock exams, which the readiness meter uses.
+  List<MockResult> get lastMocks => mocks.length > 3 ? mocks.sublist(mocks.length - 3) : mocks;
 
   /// 0..100: mostly mock exams, partly topic coverage, capped at
   /// [capUntilExamReady] until the last three mocks are passed with 90%+.

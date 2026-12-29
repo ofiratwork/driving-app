@@ -87,6 +87,8 @@ void main() {
     expect(p.readiness(b), inInclusiveRange(22, 23)); // 30 * (1 + 0.5) / 2 = 22.5
     p = p.answer('q12', correct: true, today: d1);
     expect(p.readiness(b), 30);
+    expect(p.coverageCounts(b), (counted: 4, needed: 4));
+    expect(p.lastMocks, isEmpty);
 
     // One mock at 27/30 counts as a third of the mock part.
     p = p.addMock(const MockResult(correct: 27, total: 30, passed: true, day: '2026-12-14'));
@@ -104,7 +106,7 @@ void main() {
     expect(p.readiness(b), 100);
   });
 
-  test('readiness on the real bank needs far fewer than 3,819 right answers', () {
+  test('full topic coverage on the real bank needs fewer than 300 right answers', () {
     final real = QuestionBank.fromJson(
         jsonDecode(File('assets/questions/bank_he.json').readAsStringSync()) as Map<String, dynamic>);
     var target = 0;
@@ -116,6 +118,7 @@ void main() {
       target += (n * Progress.topicCoverageTarget).ceil();
     }
     expect(target, lessThan(300));
+    expect(const Progress().coverageCounts(real), (counted: 0, needed: target));
   });
 
   test('JSON round trip keeps everything', () {
