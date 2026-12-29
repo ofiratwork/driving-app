@@ -38,7 +38,8 @@ assets/
 1. בדפדפן: https://data.gov.il/api/3/action/datastore_search?resource_id=bf7cb748-f220-474b-a4d5-2d59f93db28d&limit=5000 ושמירה כ-`tqhe.json`.
 2. `dart run tool/import_bank.dart tqhe.json assets/questions/bank_he.json B`
 
-למאגר אין הסברים לתשובות; השדה `explanation` ריק עד שייכתבו ויאושרו. התמונות נטענות כרגע מאתר gov.il.
+למאגר אין הסברים לתשובות; השדה `explanation` ריק עד שייכתבו ויאושרו.
+טיוטות הסברים ל-50 שאלות נמצאות ב-`tool/drafts/explanations_draft.json`, מסומנות "לא מאושר". הקובץ מחוץ ל-`assets/` ולכן לא נכלל באפליקציה. מעבירים הסבר למאגר רק אחרי אישור של מורה מוסמך. התמונות נטענות כרגע מאתר gov.il.
 
 ## הוספת תרחיש בלי קוד
 
