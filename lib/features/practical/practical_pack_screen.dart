@@ -70,7 +70,7 @@ class _PracticalPackScreenState extends ConsumerState<PracticalPackScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: AppColors.blueSoft, borderRadius: BorderRadius.circular(14)),
-              child: const Text('תודה! הלחיצה שלך עוזרת לנו להחליט אם לבנות את החבילה.',
+              child: const Text('תודה! החבילה עדיין בבנייה, והלחיצה שלך עוזרת לנו להחליט אם לבנות אותה.',
                   style: TextStyle(fontWeight: FontWeight.w700)),
             )
           else
