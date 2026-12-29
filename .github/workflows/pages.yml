@@ -77,8 +77,10 @@ jobs:
         run: |
           body=$(jq -n --arg k "$POSTHOG_KEY" --arg sha "$GITHUB_SHA" \
             '{api_key:$k, event:"deploy_check", distinct_id:"github-actions", properties:{sha:$sha, "$process_person_profile":false}}')
-          code=$(curl -s -o /tmp/ph.txt -w '%{http_code}' -X POST "$POSTHOG_HOST/i/v0/e/" -H 'Content-Type: application/json' -d "$body")
-          echo "PostHog answered HTTP $code: $(cat /tmp/ph.txt)"
-          if [ "$code" -ge 300 ]; then
-            echo "::warning title=PostHog rejected the test event::HTTP $code. Check POSTHOG_KEY and POSTHOG_HOST (EU or US)."
+          # The site is already deployed here, so a failure only warns, never fails the run.
+          code=$(curl -s --max-time 15 -o /tmp/ph.txt -w '%{http_code}' -X POST "${POSTHOG_HOST%/}/i/v0/e/" \
+            -H 'Content-Type: application/json' -d "$body" || true)
+          echo "PostHog answered HTTP $code: $(cat /tmp/ph.txt 2>/dev/null)"
+          if [ "$code" = "000" ] || [ "$code" -ge 300 ]; then
+            echo "::warning title=PostHog did not accept the test event::HTTP $code. Check POSTHOG_KEY and POSTHOG_HOST (EU or US)."
           fi
