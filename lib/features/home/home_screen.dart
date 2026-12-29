@@ -42,7 +42,7 @@ class HomeScreen extends ConsumerWidget {
             icon: Icons.bolt,
             iconColor: AppColors.blue,
             title: 'שיעור יומי',
-            subtitle: '10 שאלות, משוב מיידי והסבר לכל תשובה',
+            subtitle: '10 שאלות עם משוב מיידי',
             badge: '5 דק׳',
             onTap: () => context.push('/quiz/lesson'),
           ),
@@ -174,7 +174,7 @@ class _PackCard extends StatelessWidget {
                 Text('חבילת הטסט המעשי',
                     style: TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w700, fontSize: 18, color: Colors.white)),
                 SizedBox(height: 2),
-                Text('30 תרחישים, מבחן דמה מעשי וצ׳קליסט בוחן', style: TextStyle(color: Color(0xffa9b4c1), fontSize: 14)),
+                Text('בבנייה: 30 תרחישים, מבחן דמה מעשי וצ׳קליסט בוחן', style: TextStyle(color: Color(0xffa9b4c1), fontSize: 14)),
               ]),
             ),
             Container(

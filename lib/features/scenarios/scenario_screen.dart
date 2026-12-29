@@ -206,7 +206,7 @@ class _ScenarioPlayerState extends ConsumerState<_ScenarioPlayer> {
         onPressed: () => next == null
             ? context.pushReplacement('/pack')
             : context.pushReplacement(canPlay(next) ? '/scenario/${next.id}' : '/pack'),
-        child: Text(next == null ? 'עוד תרחישים בחבילת הטסט המעשי' : 'לתרחיש הבא: ${next.title}'),
+        child: Text(next == null || !canPlay(next) ? 'עוד תרחישים בחבילת הטסט המעשי' : 'לתרחיש הבא: ${next.title}'),
       ),
     ]);
   }
