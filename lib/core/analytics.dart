@@ -55,7 +55,7 @@ class PostHogAnalytics implements Analytics {
     debugPrint('[analytics] $event $params');
     final body = jsonEncode(payload(event, params, DateTime.now()));
     unawaited(_client
-        .post(Uri.parse('$host/i/v0/e/'), headers: const {'Content-Type': 'application/json'}, body: body)
+        .post(Uri.parse('${host.endsWith('/') ? host.substring(0, host.length - 1) : host}/i/v0/e/'), headers: const {'Content-Type': 'application/json'}, body: body)
         .then<void>((r) {
       if (r.statusCode >= 300) debugPrint('[analytics] $event rejected: ${r.statusCode}');
     }, onError: (Object e) => debugPrint('[analytics] $event failed: $e')));
