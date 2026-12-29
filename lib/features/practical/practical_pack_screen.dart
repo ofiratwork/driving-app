@@ -49,7 +49,7 @@ class _PracticalPackScreenState extends ConsumerState<PracticalPackScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: AppColors.blueSoft, borderRadius: BorderRadius.circular(10)),
-            child: const Text('החבילה עדיין בבנייה. כשתהיה מוכנה, היא תכלול:',
+            child: const Text('החבילה עדיין בבנייה. אם נבנה אותה, היא תכלול:',
                 style: TextStyle(fontWeight: FontWeight.w700)),
           ),
           const SizedBox(height: 6),

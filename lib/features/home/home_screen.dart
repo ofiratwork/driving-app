@@ -171,7 +171,7 @@ class _PackCard extends StatelessWidget {
             const SizedBox(width: 14),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('חבילת הטסט המעשי · בקרוב',
+                Text('חבילת הטסט המעשי',
                     style: TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w700, fontSize: 18, color: Colors.white)),
                 SizedBox(height: 2),
                 Text('בבנייה: 30 תרחישים, מבחן דמה מעשי וצ׳קליסט בוחן', style: TextStyle(color: Color(0xffa9b4c1), fontSize: 14)),
