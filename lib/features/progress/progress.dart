@@ -119,14 +119,55 @@ class Progress {
   Progress setScenarioStars(String id, int stars) =>
       copyWith(scenarioStars: {...scenarioStars, id: math.max(stars, scenarioStars[id] ?? 0)});
 
-  /// 0..100: how much of the bank is learned (a question counts fully from box 3).
+  /// Readiness weights and targets (approved by Ofir, 2026-12-29).
+  static const mockWeight = 0.7;
+  static const coverageWeight = 0.3;
+
+  /// Average mock score (share of correct answers) that counts as full: 27 of 30.
+  static const mockTarget = 0.9;
+
+  /// Share of a topic's questions answered correctly at least once that counts as full coverage.
+  static const topicCoverageTarget = 0.2;
+
+  /// Readiness stays at or below this until [examReady].
+  static const capUntilExamReady = 90;
+
+  /// 0..1: average of the last 3 mock exams, a missing exam counting as 0.
+  /// [mockTarget] or better is full.
+  double mockPart() {
+    final last = mocks.length > 3 ? mocks.sublist(mocks.length - 3) : mocks;
+    var sum = 0.0;
+    for (final m in last) {
+      if (m.total > 0) sum += m.correct / m.total;
+    }
+    return math.min(1.0, sum / 3 / mockTarget);
+  }
+
+  /// 0..1: for each topic, questions answered correctly at least once out of
+  /// [topicCoverageTarget] of the topic; topics weigh the same.
+  double coveragePart(QuestionBank bank) {
+    final size = <String, int>{};
+    final known = <String, int>{};
+    for (final q in bank.questions) {
+      size[q.topic] = (size[q.topic] ?? 0) + 1;
+      final s = stats[q.id];
+      if (s != null && s.seen > s.wrong) known[q.topic] = (known[q.topic] ?? 0) + 1;
+    }
+    if (size.isEmpty) return 0;
+    var sum = 0.0;
+    for (final e in size.entries) {
+      final target = math.max(1, (e.value * topicCoverageTarget).ceil());
+      sum += math.min(1.0, (known[e.key] ?? 0) / target);
+    }
+    return sum / size.length;
+  }
+
+  /// 0..100: mostly mock exams, partly topic coverage, capped at
+  /// [capUntilExamReady] until the last three mocks are passed with 90%+.
   int readiness(QuestionBank bank) {
     if (bank.questions.isEmpty) return 0;
-    var sum = 0.0;
-    for (final q in bank.questions) {
-      sum += math.min(stats[q.id]?.box ?? 0, 3) / 3;
-    }
-    return (100 * sum / bank.questions.length).round();
+    final r = (100 * (mockWeight * mockPart() + coverageWeight * coveragePart(bank))).round();
+    return examReady ? r : math.min(r, capUntilExamReady);
   }
 
   /// Ready for the real test: the last three mock exams passed with 90%+.

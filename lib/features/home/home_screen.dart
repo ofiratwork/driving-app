@@ -30,7 +30,13 @@ class HomeScreen extends ConsumerWidget {
           bank.when(
             data: (b) {
               final readiness = progress.readiness(b);
-              return _ReadinessCard(readiness: readiness, ready: progress.examReady, sample: b.isSample);
+              return _ReadinessCard(
+                readiness: readiness,
+                mocks: (100 * progress.mockPart()).round(),
+                coverage: (100 * progress.coveragePart(b)).round(),
+                ready: progress.examReady,
+                sample: b.isSample,
+              );
             },
             loading: () => const SizedBox(height: 120, child: Center(child: CircularProgressIndicator())),
             error: (e, _) => Text('שגיאה בטעינת השאלות: $e'),
@@ -113,8 +119,11 @@ IconData _topicIcon(String topic) => switch (topic) {
     };
 
 class _ReadinessCard extends StatelessWidget {
-  const _ReadinessCard({required this.readiness, required this.ready, required this.sample});
+  const _ReadinessCard(
+      {required this.readiness, required this.mocks, required this.coverage, required this.ready, required this.sample});
   final int readiness;
+  final int mocks;
+  final int coverage;
   final bool ready;
   final bool sample;
 
@@ -138,7 +147,10 @@ class _ReadinessCard extends StatelessWidget {
             valueColor: const AlwaysStoppedAnimation(AppColors.yellow),
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
+        Text('מבחני דמה $mocks% · כיסוי נושאים $coverage%',
+            style: const TextStyle(color: Color(0xffd6e4f7), fontSize: 13)),
+        const SizedBox(height: 6),
         Text(
           ready ? 'עברת 3 מבחני דמה ברצף ב-90% ומעלה. אתה מוכן!' : 'המטרה: 3 מבחני דמה ברצף עם 90% ומעלה.',
           style: const TextStyle(color: Colors.white),
