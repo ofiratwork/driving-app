@@ -34,7 +34,27 @@ jobs:
       # 1. /<repo>/ : what real users see (and ads point to). Paid scenarios are locked,
       #    so the "I want the pack" screen is reachable, and events go to PostHog
       #    when the POSTHOG_KEY repository variable is set.
-      - run: flutter build web --release --dart-define=POSTHOG_KEY=${{ vars.POSTHOG_KEY }} --base-href "/${{ github.event.repository.name }}/"
+      # Without POSTHOG_KEY the live site measures nothing, so say so loudly:
+      # a warning on the run page and a red box in the run summary.
+      - name: Check analytics key
+        env:
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+        run: |
+          if [ -z "$POSTHOG_KEY" ]; then
+            echo "::warning title=POSTHOG_KEY is missing::The live site will NOT send any analytics. Add the repository variable POSTHOG_KEY (Settings > Secrets and variables > Actions > Variables) and re-run this workflow."
+            {
+              echo "> [!CAUTION]"
+              echo "> **POSTHOG_KEY is missing. The live site sends no analytics, so demand is not being measured.**"
+              echo "> Add the repository variable \`POSTHOG_KEY\` (Settings > Secrets and variables > Actions > Variables) and re-run this workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "POSTHOG_KEY is set (${#POSTHOG_KEY} characters)."
+          fi
+      - run: flutter build web --release --dart-define=POSTHOG_KEY="$POSTHOG_KEY" --dart-define=POSTHOG_HOST="$POSTHOG_HOST" --base-href "/${{ github.event.repository.name }}/"
+        env:
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+          # EU Cloud by default. Set the POSTHOG_HOST variable to https://us.i.posthog.com for a US project.
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST || 'https://eu.i.posthog.com' }}
       - run: mv build/web site
       # 2. /<repo>/preview/ : everything unlocked, for the team. No analytics, so it
       #    doesn't pollute the demand numbers.
@@ -46,3 +66,19 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+      # Sends one test event, so PostHog shows it under Activity within a minute.
+      # A green run means PostHog accepted the request; it doesn't prove the key
+      # belongs to the right project. Look for "deploy_check" in PostHog to be sure.
+      - name: Send a test event to PostHog
+        if: vars.POSTHOG_KEY != ''
+        env:
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+          POSTHOG_HOST: ${{ vars.POSTHOG_HOST || 'https://eu.i.posthog.com' }}
+        run: |
+          body=$(jq -n --arg k "$POSTHOG_KEY" --arg sha "$GITHUB_SHA" \
+            '{api_key:$k, event:"deploy_check", distinct_id:"github-actions", properties:{sha:$sha, "$process_person_profile":false}}')
+          code=$(curl -s -o /tmp/ph.txt -w '%{http_code}' -X POST "$POSTHOG_HOST/i/v0/e/" -H 'Content-Type: application/json' -d "$body")
+          echo "PostHog answered HTTP $code: $(cat /tmp/ph.txt)"
+          if [ "$code" -ge 300 ]; then
+            echo "::warning title=PostHog rejected the test event::HTTP $code. Check POSTHOG_KEY and POSTHOG_HOST (EU or US)."
+          fi
