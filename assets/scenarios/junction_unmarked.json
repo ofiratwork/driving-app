@@ -90,6 +90,7 @@
       "focus": "yellow",
       "hold": 0,
       "delay": 1.4,
+      "only": [],
       "moves": [
         {
           "agent": "yellow"
