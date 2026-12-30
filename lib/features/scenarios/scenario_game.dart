@@ -263,13 +263,17 @@ class MapPainter {
           c.scale(.85);
           c.drawPath(oct, Paint()..color = const Color(0xffe2242b));
           c.restore();
-          final tp = TextPainter(
-            text: const TextSpan(
-                text: 'עצור',
-                style: TextStyle(color: Color(0xffffffff), fontSize: 6.5, fontWeight: FontWeight.w800, fontFamily: 'Rubik')),
-            textDirection: TextDirection.rtl,
-          )..layout();
-          tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
+          // Israeli sign 302 shows a raised white hand, not a word.
+          final white = Paint()..color = const Color(0xffffffff);
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-3.2, -1.2, 6.4, 5.4), const Radius.circular(1.6)), white);
+          for (final (x, top) in const [(-2.9, -4.6), (-1.35, -5.6), (0.2, -5.4), (1.75, -4.4)]) {
+            c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, top, 1.3, -top), const Radius.circular(.65)), white);
+          }
+          c.save();
+          c.translate(-3.0, 1.6);
+          c.rotate(0.7);
+          c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-0.65, -3.2, 1.3, 3.4), const Radius.circular(.65)), white);
+          c.restore();
           c.restore();
         case 'light':
           final state = lights[m.props['id']] ?? LightState.red;
